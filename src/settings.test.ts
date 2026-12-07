@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatKey, normalizeApiBase, normalizeAssignee, normalizeProjects, normalizeWorkspaceSlug, parseKey, readSettings } from './settings.js'
+import { formatKey, normalizeApiBase, normalizeAssignee, normalizeModule, normalizeProjects, normalizeStatus, normalizeWorkspaceSlug, parseKey, readSettings } from './settings.js'
 
 describe('Plane settings', () => {
   it('accepts a site root and appends the v1 API prefix', () => {
@@ -36,6 +36,13 @@ describe('Plane settings', () => {
     expect(normalizeAssignee('')).toBe('')
   })
 
+  it('keeps module and status names for filtering', () => {
+    expect(normalizeModule(' iOS-4.3.9 ')).toBe('iOS-4.3.9')
+    expect(normalizeStatus(' 开发中 ')).toBe('开发中')
+    expect(normalizeModule('')).toBe('')
+    expect(normalizeStatus('')).toBe('')
+  })
+
   it('parses stable issue keys, including identifiers with hyphens', () => {
     expect(parseKey(' ios-157 ')).toEqual({ project: 'IOS', sequence: 157 })
     expect(parseKey('ABC-DEF-12')).toEqual({ project: 'ABC-DEF', sequence: 12 })
@@ -49,13 +56,17 @@ describe('Plane settings', () => {
       apiBase: 'https://tracker.example.com',
       workspaceSlug: 'LRS',
       projects: 'IOS,LRSTB',
+      module: 'iOS-4.3.9',
       assignee: ' Ann ',
+      status: '开发中',
       state: 'all'
     })).toEqual({
       apiBase: 'https://tracker.example.com/api/v1',
       workspaceSlug: 'lrs',
       projects: ['IOS', 'LRSTB'],
+      module: 'iOS-4.3.9',
       assignee: 'Ann',
+      status: '开发中',
       state: 'all'
     })
   })

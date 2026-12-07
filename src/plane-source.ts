@@ -20,6 +20,7 @@ import {
   type PlaneComment,
   type PlaneIssue,
   type PlaneMember,
+  type PlaneModule,
   type PlaneProject,
   type PlaneState
 } from './plane-client.js'
@@ -162,6 +163,43 @@ function resolveMember(members: readonly PlaneMember[], value: string): PlaneMem
   return found
 }
 
+function moduleMatches(module: PlaneModule, value: string): boolean {
+  const wanted = value.trim().toLowerCase()
+  return module.id.toLowerCase() === wanted || module.name.trim().toLowerCase() === wanted
+}
+
+function statusMatches(state: PlaneState, value: string): boolean {
+  const wanted = value.trim().toLowerCase()
+  return state.id.toLowerCase() === wanted || state.name.trim().toLowerCase() === wanted
+}
+
+async function modulesForProjects(
+  client: PlaneClient,
+  projects: readonly PlaneProject[],
+  signal: AbortSignal
+): Promise<PlaneModule[]> {
+  const found: PlaneModule[] = []
+  let successes = 0
+  let forbidden = 0
+  await mapLimit(projects, 6, async (project) => {
+    try {
+      const modules = await client.modules(project.id, signal)
+      successes += 1
+      found.push(...modules.map((module) => ({ ...module, projectId: project.id })))
+    } catch (failure) {
+      signal.throwIfAborted()
+      if (failure instanceof SourceError && failure.code === 'forbidden') {
+        forbidden += 1
+        return
+      }
+      if (failure instanceof SourceError && failure.code === 'not-found') return
+      throw failure
+    }
+  })
+  if (!successes && forbidden) throw new SourceError('forbidden', '当前 Token 没有访问这些项目的权限')
+  return found
+}
+
 async function optional<T>(promise: Promise<T>, signal: AbortSignal, fallback: T): Promise<T> {
   try {
     return await promise
@@ -297,8 +335,20 @@ export function planeSource(fetchImpl: typeof fetch = fetch): SourcePlugin {
         const projects = await client.projects(limited)
         const selected = selectProjects(projects, parsed.projects)
         const wantsMe = parsed.assignee === '@me'
+        const loadIssues = async (): Promise<PlaneIssue[]> => {
+          if (!parsed.module) return client.workItems(selected, limited)
+          const modules = await modulesForProjects(client, selected, limited)
+          const matching = modules.filter((module) => moduleMatches(module, parsed.module))
+          if (!matching.length) throw new SourceError('bad-query', `找不到模块「${parsed.module}」`)
+          const collections = await Promise.all(matching.map((module) => {
+            const project = selected.find((entry) => entry.id === module.projectId)
+            if (!project) throw new SourceError('request-failed', `模块「${module.name}」缺少所属项目`)
+            return client.moduleIssues(project, module, limited)
+          }))
+          return collections.flat()
+        }
         const [issues, members, viewer] = await Promise.all([
-          client.workItems(selected, limited),
+          loadIssues(),
           parsed.assignee && !wantsMe ? client.members(limited) : Promise.resolve([]),
           wantsMe ? client.currentUser(limited) : Promise.resolve(null)
         ])
@@ -317,16 +367,24 @@ export function planeSource(fetchImpl: typeof fetch = fetch): SourcePlugin {
           states.set(projectId, new Map(foundStates.map((state) => [state.id, state])))
           types.set(projectId, new Map(foundTypes.map((type) => [type.id, type.name])))
         })
+        const wantedStatus = parsed.status.trim().toLowerCase()
+        const statusKnown = !wantedStatus || [...states.values()]
+          .some((entries) => [...entries.values()].some((state) => statusMatches(state, wantedStatus)))
 
         const found: SourceIssue[] = []
         for (const issue of visible) {
           const project = issue.projectDetail
           if (!project || !issue.sequence) continue
           const state = currentState(issue, [...(states.get(project.id)?.values() ?? [])])
-          if (parsed.state === 'open' && stateCategory(state?.group || 'unknown') === 'done') continue
+          if (wantedStatus) {
+            if (!state || !statusMatches(state, wantedStatus)) continue
+          } else if (parsed.state === 'open' && stateCategory(state?.group || 'unknown') === 'done') continue
           if (owner && !issue.assigneeIds.includes(owner.id)) continue
           const typeName = types.get(project.id)?.get(issue.typeId) || issue.typeName
           found.push(toSourceIssue(client, project, { ...issue, typeName }, state))
+        }
+        if (wantedStatus && !statusKnown && visible.length > 0) {
+          throw new SourceError('bad-query', `找不到状态「${parsed.status}」`)
         }
         const unique = new Map(found.map((entry) => [entry.key, entry]))
         return [...unique.values()]

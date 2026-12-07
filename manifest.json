@@ -1,6 +1,6 @@
 {
   "id": "lrs.plane-rest-api",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "engines": {
     "antumi": ">=0.23.0 <1.0.0"
   },
@@ -104,6 +104,21 @@
             }
           },
           {
+            "key": "module",
+            "type": "text",
+            "label": "模块",
+            "required": false,
+            "mono": true,
+            "placeholder": "iOS-4.3.9",
+            "hint": "可选。填 Plane 模块名称或 ID；只同步该模块里的事项，留空同步所有模块。",
+            "translations": {
+              "en": {
+                "label": "Module",
+                "hint": "Optional. A Plane module name or ID. Only items in that module sync; leave empty for every module."
+              }
+            }
+          },
+          {
             "key": "assignee",
             "type": "text",
             "label": "处理人",
@@ -114,6 +129,20 @@
               "en": {
                 "label": "Assignee",
                 "hint": "@me by default, so only items assigned to the signed-in account sync. A member ID, display name or email also works; leave empty to sync everyone."
+              }
+            }
+          },
+          {
+            "key": "status",
+            "type": "text",
+            "label": "指定状态",
+            "required": false,
+            "placeholder": "开发中",
+            "hint": "可选。填 Plane 状态名称或 ID；设置后只同步这个状态，并忽略「状态范围」。",
+            "translations": {
+              "en": {
+                "label": "Status",
+                "hint": "Optional. A Plane state name or ID. When set, only that status syncs and the state scope below is ignored."
               }
             }
           },
@@ -145,9 +174,11 @@
             ],
             "translations": {
               "en": {
-                "label": "State scope"
+                "label": "State scope",
+                "hint": "Used only when no specific status is set."
               }
-            }
+            },
+            "hint": "未填写「指定状态」时生效。"
           }
         ]
       }

@@ -52,6 +52,12 @@ const server = createServer(async (request, response) => {
   try {
     if (route === 'GET /api/v1/workspaces/lrs/projects/') return json(response, { results: [project] })
     if (route === 'GET /api/v1/workspaces/lrs/work-items/') return json(response, { results: [issue] })
+    if (route === 'GET /api/v1/workspaces/lrs/projects/p1/modules/') {
+      return json(response, { results: [{ id: 'm1', name: 'iOS-4.3.9', project: 'p1' }] })
+    }
+    if (route === 'GET /api/v1/workspaces/lrs/projects/p1/modules/m1/module-issues/') {
+      return json(response, { results: [issue] })
+    }
     if (route === 'GET /api/v1/workspaces/lrs/projects/p1/issues/') return json(response, { results: [issue] })
     if (route === 'GET /api/v1/workspaces/lrs/projects/p1/issues/i1/') {
       return json(response, { ...issue, state: currentState, state_detail: states.find((state) => state.id === currentState) })
@@ -97,7 +103,9 @@ const settings = {
   apiBase,
   workspaceSlug: 'lrs',
   projects: 'IOS',
+  module: 'iOS-4.3.9',
   assignee: '@me',
+  status: 'In Progress',
   state: 'open'
 }
 const credential = { kind: 'token', payload: { token } }

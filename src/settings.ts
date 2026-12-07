@@ -6,7 +6,9 @@ export type PlaneSettings = {
   apiBase: string
   workspaceSlug: string
   projects: string[]
+  module: string
   assignee: string
+  status: string
   state: PlaneStateScope
 }
 
@@ -82,6 +84,18 @@ export function normalizeAssignee(value: string | undefined): string {
   return assignee
 }
 
+export function normalizeModule(value: string | undefined): string {
+  const module = value?.trim() ?? ''
+  if (module.length > 200) throw new SourceError('invalid-settings', '模块名称或 ID 最多 200 个字符')
+  return module
+}
+
+export function normalizeStatus(value: string | undefined): string {
+  const status = value?.trim() ?? ''
+  if (status.length > 100) throw new SourceError('invalid-settings', '状态名称或 ID 最多 100 个字符')
+  return status
+}
+
 export function normalizeStateScope(value: string | undefined): PlaneStateScope {
   if (value === undefined || value === '' || value === 'open') return 'open'
   if (value === 'all') return 'all'
@@ -93,7 +107,9 @@ export function readSettings(values: Readonly<Record<string, string>>): PlaneSet
     apiBase: normalizeApiBase(values.apiBase),
     workspaceSlug: normalizeWorkspaceSlug(values.workspaceSlug),
     projects: normalizeProjects(values.projects),
+    module: normalizeModule(values.module),
     assignee: normalizeAssignee(values.assignee),
+    status: normalizeStatus(values.status),
     state: normalizeStateScope(values.state)
   }
 }
@@ -103,7 +119,9 @@ export function settingsRecord(settings: PlaneSettings): Record<string, string> 
     apiBase: settings.apiBase,
     workspaceSlug: settings.workspaceSlug,
     projects: settings.projects.join(','),
+    module: settings.module,
     assignee: settings.assignee,
+    status: settings.status,
     state: settings.state
   }
 }

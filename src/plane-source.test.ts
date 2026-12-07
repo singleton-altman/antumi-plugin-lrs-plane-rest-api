@@ -28,7 +28,9 @@ const settings = {
   apiBase: baseUrl,
   workspaceSlug: 'lrs',
   projects: 'IOS',
+  module: '',
   assignee: '',
+  status: '',
   state: 'open'
 }
 const credential = { kind: 'token' as const, payload: { token: 'secret-token' } }
@@ -124,6 +126,58 @@ describe('Plane source', () => {
     })
     const source = planeSource(fetcher)
     expect((await source.list({ ...settings, assignee: '@me' }, credential, signal)).map((entry) => entry.key)).toEqual(['IOS-157'])
+  })
+
+  it('limits the inbox to a module and a specific status', async () => {
+    const { fetcher, calls } = mock({
+      [`GET ${root}/projects/`]: reply({ results: [project] }),
+      [`GET ${root}/projects/p1/modules/`]: reply({ results: [{ id: 'm1', name: 'iOS-4.3.9', project: 'p1' }] }),
+      [`GET ${root}/projects/p1/modules/m1/module-issues/`]: reply({
+        results: [
+          { ...issue, state: 's1' },
+          { ...issue, id: 'i2', sequence_id: 158, state: 's2' }
+        ]
+      }),
+      [`GET ${root}/projects/p1/states/`]: reply({ results: states }),
+      [`GET ${root}/projects/p1/work-item-types/`]: reply({ results: [] }),
+      [`GET ${base}/users/me/`]: reply({ id: 'u1', display_name: 'Ann', email: 'ann@example.com' })
+    })
+    const source = planeSource(fetcher)
+    const found = await source.list({
+      ...settings,
+      module: 'iOS-4.3.9',
+      status: 'In Progress',
+      assignee: '@me'
+    }, credential, signal)
+    expect(found.map((entry) => entry.key)).toEqual(['IOS-157'])
+    expect(calls.some((call) => call.url.pathname.endsWith('/module-issues/'))).toBe(true)
+    expect(calls.some((call) => call.url.pathname.endsWith('/work-items/'))).toBe(false)
+  })
+
+  it('reports a module or status that does not exist', async () => {
+    const missingModule = mock({
+      [`GET ${root}/projects/`]: reply({ results: [project] }),
+      [`GET ${root}/projects/p1/modules/`]: reply({ results: [] })
+    })
+    await expect(planeSource(missingModule.fetcher).list({
+      ...settings,
+      module: 'iOS-9.9.9'
+    }, credential, signal)).rejects.toMatchObject({ code: 'bad-query' })
+
+    const missingStatus = mock({
+      [`GET ${root}/projects/`]: reply({ results: [project] }),
+      [`GET ${root}/projects/p1/modules/`]: reply({ results: [{ id: 'm1', name: 'iOS-4.3.9', project: 'p1' }] }),
+      [`GET ${root}/projects/p1/modules/m1/module-issues/`]: reply({ results: [issue] }),
+      [`GET ${root}/projects/p1/states/`]: reply({ results: states }),
+      [`GET ${root}/projects/p1/work-item-types/`]: reply({ results: [] }),
+      [`GET ${base}/users/me/`]: reply({ id: 'u1', display_name: 'Ann', email: 'ann@example.com' })
+    })
+    await expect(planeSource(missingStatus.fetcher).list({
+      ...settings,
+      module: 'iOS-4.3.9',
+      status: '不存在',
+      assignee: '@me'
+    }, credential, signal)).rejects.toMatchObject({ code: 'bad-query' })
   })
 
   it('fetches the description and comments as a markdown snapshot', async () => {

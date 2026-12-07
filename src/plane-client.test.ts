@@ -183,6 +183,29 @@ describe('Plane REST client', () => {
     expect(calls).toHaveLength(2)
   })
 
+  it('reads project modules and the issues inside a module', async () => {
+    const { fetcher } = mock((url) => {
+      if (url.pathname === '/api/v1/workspaces/lrs/projects/p1/modules/') {
+        return json({ results: [{ id: 'm1', name: 'iOS-4.3.9', project: 'p1' }] })
+      }
+      if (url.pathname === '/api/v1/workspaces/lrs/projects/p1/modules/m1/module-issues/') {
+        return json({ results: [{ id: 'i1', sequence_id: 157, name: 'Fix login', project: 'p1', state: 's1' }] })
+      }
+      throw new Error(`unexpected ${url.pathname}`)
+    })
+    const api = client(fetcher)
+    const modules = await api.modules('p1', signal)
+    expect(modules).toEqual([{ id: 'm1', name: 'iOS-4.3.9', projectId: 'p1' }])
+    const module = modules[0]
+    if (!module) throw new Error('missing module fixture')
+    expect(await api.moduleIssues(project, module, signal)).toMatchObject([{
+      id: 'i1',
+      sequence: 157,
+      projectId: 'p1',
+      projectDetail: project
+    }])
+  })
+
   it('parses v2 fields and nested state/type details', () => {
     expect(parseIssue({
       id: 'i1',

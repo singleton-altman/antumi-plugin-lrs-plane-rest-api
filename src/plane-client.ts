@@ -23,6 +23,12 @@ export type PlaneWorkItemType = {
   name: string
 }
 
+export type PlaneModule = {
+  id: string
+  name: string
+  projectId: string
+}
+
 export type PlaneIssue = {
   id: string
   sequence: number
@@ -157,6 +163,15 @@ export function parseWorkItemType(value: unknown): PlaneWorkItemType | null {
   return id ? { id, name } : null
 }
 
+export function parseModule(value: unknown): PlaneModule | null {
+  const raw = object(value)
+  if (!raw) return null
+  const id = text(raw.id) || text(raw.module_id)
+  const name = text(raw.name) || id
+  const projectId = text(raw.project_id) || (typeof raw.project === 'string' ? raw.project : '') || text(object(raw.project)?.id)
+  return id ? { id, name, projectId } : null
+}
+
 function assigneeIds(raw: JsonObject): string[] {
   const found = new Set<string>()
   for (const value of [...list(raw.assignee_ids), ...list(raw.assignees)]) {
@@ -259,6 +274,7 @@ export class PlaneClient {
   private membersPromise: Promise<PlaneMember[]> | undefined
   private readonly stateCache = new Map<string, Promise<PlaneState[]>>()
   private readonly typeCache = new Map<string, Promise<PlaneWorkItemType[]>>()
+  private readonly moduleCache = new Map<string, Promise<PlaneModule[]>>()
   private typesMissing = false
 
   constructor(
@@ -340,6 +356,22 @@ export class PlaneClient {
     })()
     this.typeCache.set(projectId, pending)
     return pending
+  }
+
+  modules(projectId: string, signal: AbortSignal): Promise<PlaneModule[]> {
+    const cached = this.moduleCache.get(projectId)
+    if (cached) return cached
+    const pending = this.pages(projectPath({ id: projectId, identifier: '', name: '' }, '/modules/'), signal)
+      .then((rows) => rows.map(parseModule)
+        .filter((module): module is PlaneModule => module !== null)
+        .map((module) => ({ ...module, projectId: module.projectId || projectId })))
+    this.moduleCache.set(projectId, pending)
+    return pending
+  }
+
+  async moduleIssues(project: PlaneProject, module: PlaneModule, signal: AbortSignal): Promise<PlaneIssue[]> {
+    const rows = await this.pages(projectPath(project, `/modules/${encodeURIComponent(module.id)}/module-issues/`), signal)
+    return this.attachProjects(rows, [project])
   }
 
   async workItems(projects: readonly PlaneProject[], signal: AbortSignal): Promise<PlaneIssue[]> {
