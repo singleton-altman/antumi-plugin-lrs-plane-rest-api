@@ -97,7 +97,7 @@ const settings = {
   apiBase,
   workspaceSlug: 'lrs',
   projects: 'IOS',
-  assignee: '',
+  assignee: '@me',
   state: 'open'
 }
 const credential = { kind: 'token', payload: { token } }

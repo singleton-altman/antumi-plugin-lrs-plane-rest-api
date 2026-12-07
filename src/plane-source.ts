@@ -296,11 +296,14 @@ export function planeSource(fetchImpl: typeof fetch = fetch): SourcePlugin {
       try {
         const projects = await client.projects(limited)
         const selected = selectProjects(projects, parsed.projects)
-        const [issues, members] = await Promise.all([
+        const wantsMe = parsed.assignee === '@me'
+        const [issues, members, viewer] = await Promise.all([
           client.workItems(selected, limited),
-          parsed.assignee ? client.members(limited) : Promise.resolve([])
+          parsed.assignee && !wantsMe ? client.members(limited) : Promise.resolve([]),
+          wantsMe ? client.currentUser(limited) : Promise.resolve(null)
         ])
-        const owner = parsed.assignee ? resolveMember(members, parsed.assignee) : null
+        if (wantsMe && !viewer) throw new SourceError('auth-failed', '无法读取当前 Plane 账号，请重新登录')
+        const owner = wantsMe ? viewer : parsed.assignee ? resolveMember(members, parsed.assignee) : null
         const visible = issues.filter((issue) => issue.projectDetail
           && (!parsed.projects.length || selected.some((entry) => entry.id === issue.projectDetail?.id)))
         const projectIds = [...new Set(visible.map((issue) => issue.projectId).filter(Boolean))].slice(0, 30)

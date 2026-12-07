@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatKey, normalizeApiBase, normalizeProjects, normalizeWorkspaceSlug, parseKey, readSettings } from './settings.js'
+import { formatKey, normalizeApiBase, normalizeAssignee, normalizeProjects, normalizeWorkspaceSlug, parseKey, readSettings } from './settings.js'
 
 describe('Plane settings', () => {
   it('accepts a site root and appends the v1 API prefix', () => {
@@ -29,6 +29,11 @@ describe('Plane settings', () => {
     expect(normalizeProjects('ios, LRSTB，ios')).toEqual(['IOS', 'LRSTB'])
     expect(normalizeProjects('')).toEqual([])
     expect(() => normalizeProjects('ios/team')).toThrow('项目标识')
+  })
+
+  it('normalizes the signed-in account shorthand', () => {
+    expect(normalizeAssignee(' @ME ')).toBe('@me')
+    expect(normalizeAssignee('')).toBe('')
   })
 
   it('parses stable issue keys, including identifiers with hyphens', () => {

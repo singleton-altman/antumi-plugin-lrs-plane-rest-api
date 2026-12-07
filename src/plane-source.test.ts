@@ -109,6 +109,23 @@ describe('Plane source', () => {
     await expect(source.list({ ...settings, assignee: 'Nobody' }, credential, signal)).rejects.toMatchObject({ code: 'bad-query' })
   })
 
+  it('treats @me as the signed-in account', async () => {
+    const { fetcher } = mock({
+      [`GET ${root}/projects/`]: reply({ results: [project] }),
+      [`GET ${root}/work-items/`]: reply({
+        results: [
+          issue,
+          { ...issue, id: 'i2', sequence_id: 158, assignees: ['u2'] }
+        ]
+      }),
+      [`GET ${root}/projects/p1/states/`]: reply({ results: states }),
+      [`GET ${root}/projects/p1/work-item-types/`]: reply({ results: [] }),
+      [`GET ${base}/users/me/`]: reply({ id: 'u1', display_name: 'Ann', email: 'ann@example.com' })
+    })
+    const source = planeSource(fetcher)
+    expect((await source.list({ ...settings, assignee: '@me' }, credential, signal)).map((entry) => entry.key)).toEqual(['IOS-157'])
+  })
+
   it('fetches the description and comments as a markdown snapshot', async () => {
     const { fetcher } = mock(projectRoutes({
       [`GET ${root}/projects/p1/issues/i1/`]: reply({

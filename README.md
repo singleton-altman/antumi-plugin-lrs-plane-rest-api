@@ -37,7 +37,7 @@ singleton-altman/antumi-plugin-lrs-plane-rest-api
 2. **工作区 slug**：Plane URL 中的工作区段，例如 `/<slug>/projects/...` 里的 `slug`。
 3. **Plane API Token**：在 Plane 的个人设置里创建，登录时填写。Token 只保存在本机，不会交给 Agent。
 4. **项目**：可选，用逗号分隔项目标识（identifier），例如 `IOS, LRSTB`；留空同步全部项目。
-5. **处理人**：可选，填成员 ID、显示名或邮箱；留空同步所有人。
+5. **处理人**：默认 `@me`，只同步分配给当前账号的事项；也可以填成员 ID、显示名或邮箱，留空同步所有人。
 6. **状态范围**：默认只同步未完成事项，也可以选择全部。
 
 环境变量方式：

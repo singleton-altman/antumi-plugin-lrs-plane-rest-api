@@ -1,6 +1,6 @@
 {
   "id": "lrs.plane-rest-api",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "engines": {
     "antumi": ">=0.23.0 <1.0.0"
   },
@@ -108,11 +108,12 @@
             "type": "text",
             "label": "处理人",
             "required": false,
-            "hint": "可选。填成员 ID、显示名或邮箱，只同步分配给该成员的事项；留空同步所有人。",
+            "default": "@me",
+            "hint": "默认 @me，只同步分配给当前账号的事项；也可以填成员 ID、显示名或邮箱；留空同步所有人。",
             "translations": {
               "en": {
                 "label": "Assignee",
-                "hint": "Optional. A member ID, display name or email. Leave empty to sync everyone."
+                "hint": "@me by default, so only items assigned to the signed-in account sync. A member ID, display name or email also works; leave empty to sync everyone."
               }
             }
           },

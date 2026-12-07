@@ -78,6 +78,7 @@ export function normalizeProjects(value: string | undefined): string[] {
 export function normalizeAssignee(value: string | undefined): string {
   const assignee = value?.trim() ?? ''
   if (assignee.length > 200) throw new SourceError('invalid-settings', '处理人最多 200 个字符')
+  if (assignee.toLowerCase() === '@me') return '@me'
   return assignee
 }
 
