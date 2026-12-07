@@ -1,0 +1,162 @@
+{
+  "id": "lrs.plane-rest-api",
+  "version": "0.1.0",
+  "engines": {
+    "antumi": ">=0.23.0 <1.0.0"
+  },
+  "contributes": {
+    "sources": [
+      {
+        "id": "lrs-plane-rest-api",
+        "name": "Plane (REST API)",
+        "commentSync": 1,
+        "writeback": 1,
+        "commentMentions": 1,
+        "writebackRules": {
+          "start": {
+            "custom": true,
+            "placeholder": "In Progress",
+            "hint": "填写 Plane 工作区里开始执行时的状态名称。",
+            "translations": {
+              "en": {
+                "hint": "The state name used when work starts in this Plane workspace."
+              }
+            }
+          },
+          "review": {
+            "custom": true,
+            "placeholder": "In Review",
+            "hint": "填写提交验收时的状态名称。",
+            "translations": {
+              "en": {
+                "hint": "The state name used when work is handed in for review."
+              }
+            }
+          },
+          "done": {
+            "custom": true,
+            "placeholder": "Done",
+            "hint": "填写完成时的状态名称。",
+            "translations": {
+              "en": {
+                "hint": "The state name used when work is done."
+              }
+            }
+          }
+        },
+        "writebackTypes": [
+          {
+            "id": "work-item",
+            "label": "Plane work item",
+            "translations": {
+              "en": {
+                "label": "Plane work item"
+              }
+            }
+          }
+        ],
+        "settings": [
+          {
+            "key": "apiBase",
+            "type": "url",
+            "label": "Plane API 地址",
+            "required": true,
+            "bindsCredential": true,
+            "placeholder": "https://tracker.example.com/api/v1",
+            "mono": true,
+            "hint": "填写自建 Plane 的 API 根地址，可保留 /api/v1 或 /api/v2；只填站点地址时自动补 /api/v1。修改地址后需要重新登录。",
+            "translations": {
+              "en": {
+                "label": "Plane API URL",
+                "hint": "The API root of your self-hosted Plane, optionally including /api/v1 or /api/v2. A bare site URL gets /api/v1 appended. Changing it signs you out."
+              }
+            }
+          },
+          {
+            "key": "workspaceSlug",
+            "type": "text",
+            "label": "工作区 slug",
+            "required": true,
+            "bindsCredential": true,
+            "mono": true,
+            "placeholder": "my-workspace",
+            "hint": "Plane 工作区的 URL slug，例如 /<slug>/projects/... 中的一段。修改后需要重新登录。",
+            "translations": {
+              "en": {
+                "label": "Workspace slug",
+                "hint": "The workspace slug in Plane URLs, for example the segment in /<slug>/projects/... Changing it signs you out."
+              }
+            }
+          },
+          {
+            "key": "projects",
+            "type": "text",
+            "label": "项目",
+            "required": false,
+            "mono": true,
+            "placeholder": "IOS, LRSTB",
+            "hint": "可选。用逗号分隔项目标识（identifier）；留空同步工作区里的全部项目。",
+            "translations": {
+              "en": {
+                "label": "Projects",
+                "hint": "Optional. Comma-separated project identifiers. Leave empty to sync every project in the workspace."
+              }
+            }
+          },
+          {
+            "key": "assignee",
+            "type": "text",
+            "label": "处理人",
+            "required": false,
+            "hint": "可选。填成员 ID、显示名或邮箱，只同步分配给该成员的事项；留空同步所有人。",
+            "translations": {
+              "en": {
+                "label": "Assignee",
+                "hint": "Optional. A member ID, display name or email. Leave empty to sync everyone."
+              }
+            }
+          },
+          {
+            "key": "state",
+            "type": "select",
+            "label": "状态范围",
+            "required": true,
+            "default": "open",
+            "options": [
+              {
+                "value": "open",
+                "label": "未完成",
+                "translations": {
+                  "en": {
+                    "label": "Open"
+                  }
+                }
+              },
+              {
+                "value": "all",
+                "label": "全部",
+                "translations": {
+                  "en": {
+                    "label": "All"
+                  }
+                }
+              }
+            ],
+            "translations": {
+              "en": {
+                "label": "State scope"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "entry": {
+    "runtime": "node",
+    "main": "main.mjs"
+  },
+  "env": [
+    "PLANE_TOKEN"
+  ]
+}

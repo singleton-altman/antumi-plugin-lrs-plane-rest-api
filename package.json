@@ -1,0 +1,33 @@
+{
+  "name": "antumi-plugin-lrs-plane-rest-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/singleton-altman/antumi-plugin-lrs-plane-rest-api.git"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node scripts/build.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@antumi/plugin-sdk": "file:vendor/antumi-plugin-sdk-0.8.0.tgz",
+    "turndown": "7.2.5"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/turndown": "5.0.6",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "typescript": "7.0.2",
+    "vitest": "4.0.18"
+  }
+}
