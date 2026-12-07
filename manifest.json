@@ -1,6 +1,6 @@
 {
   "id": "lrs.plane-rest-api",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "engines": {
     "antumi": ">=0.23.0 <1.0.0"
   },
@@ -108,6 +108,7 @@
             "type": "text",
             "label": "模块",
             "required": false,
+            "default": "",
             "mono": true,
             "placeholder": "iOS-4.3.9",
             "hint": "可选。填 Plane 模块名称或 ID；只同步该模块里的事项，留空同步所有模块。",
@@ -137,6 +138,7 @@
             "type": "text",
             "label": "指定状态",
             "required": false,
+            "default": "",
             "placeholder": "开发中",
             "hint": "可选。填 Plane 状态名称或 ID；设置后只同步这个状态，并忽略「状态范围」。",
             "translations": {
